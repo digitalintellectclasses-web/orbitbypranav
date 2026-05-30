@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 import GlassCard from '../shared/GlassCard';
 
 export default function StaffInfoForm({ onSubmit }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const navigate = useNavigate();
 
   function handleSubmit(e) {
     e.preventDefault();
@@ -44,15 +46,26 @@ export default function StaffInfoForm({ onSubmit }) {
               className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm placeholder-white/20 focus:outline-none focus:border-neon-green/50 transition-all"
             />
           </div>
-          <motion.button
-            whileHover={{ scale: 1.01 }}
-            whileTap={{ scale: 0.99 }}
-            type="submit"
-            disabled={!name.trim()}
-            className="w-full py-3 rounded-xl bg-neon-green/20 border border-neon-green/30 text-neon-green font-display font-semibold disabled:opacity-30 disabled:cursor-not-allowed hover:bg-neon-green/30 transition-all"
-          >
-            Start Setup →
-          </motion.button>
+          <div className="pt-2 space-y-3">
+            <motion.button
+              whileHover={{ scale: 1.01 }}
+              whileTap={{ scale: 0.99 }}
+              type="submit"
+              disabled={!name.trim()}
+              className="w-full py-3 rounded-xl bg-neon-green/20 border border-neon-green/30 text-neon-green font-display font-semibold disabled:opacity-30 disabled:cursor-not-allowed hover:bg-neon-green/30 transition-all"
+            >
+              Start Setup →
+            </motion.button>
+            <motion.button
+              whileHover={{ scale: 1.01 }}
+              whileTap={{ scale: 0.99 }}
+              type="button"
+              onClick={() => navigate('/admin')}
+              className="w-full py-3 rounded-xl bg-white/5 border border-white/10 text-white/70 font-display font-semibold hover:bg-white/10 transition-all"
+            >
+              Open Admin Dashboard
+            </motion.button>
+          </div>
         </form>
       </GlassCard>
     </div>

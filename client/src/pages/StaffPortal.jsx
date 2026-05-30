@@ -421,13 +421,7 @@ export default function StaffPortal() {
 
       <div className="glass-strong border-t border-white/10">
         <div className="flex gap-3 px-4 py-4">
-          <motion.button whileTap={{ scale: 0.95 }}
-            onClick={() => setIsPaused(p => !p)}
-            className={`flex-1 py-3 rounded-xl text-sm font-semibold transition-all ${
-              isPaused ? 'bg-neon-green/20 text-neon-green border border-neon-green/40 shadow-[0_0_15px_rgba(57,255,20,0.2)]' : 'bg-amber/20 text-amber border border-amber/40 shadow-[0_0_15px_rgba(245,158,11,0.2)]'
-            }`}
-          >{isPaused ? 'Resume Tracking' : 'Pause Tracking'}</motion.button>
-          
+
           <motion.button 
             onPointerDown={handleSosPointerDown}
             onPointerUp={handleSosPointerUp}
