@@ -1,0 +1,18 @@
+{
+  "name": "project-orbit",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:server": "cd server && npm run dev",
+    "dev:client": "cd client && npm run dev",
+    "build": "cd client && npm run build",
+    "serve": "npm run build && cd server && npm start",
+    "start": "npm run serve",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:init": "cd server && node src/db/init.js"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
