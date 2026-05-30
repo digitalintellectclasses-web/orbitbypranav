@@ -141,6 +141,7 @@ function memSelect(text, params) {
           battery_level: lastLoc?.battery_level || null,
           is_charging: lastLoc?.is_charging || false,
           last_seen: lastLoc?.recorded_at || null,
+          device_info: s.device_info || {},
         };
       });
     }
@@ -195,7 +196,7 @@ function memInsert(text, params) {
       id,
       staff_id: params[0],
       status: 'active',
-      device_info: params[1] || {},
+      device_info: typeof params[1] === 'string' ? JSON.parse(params[1]) : (params[1] || {}),
       started_at: new Date(),
       ended_at: null,
     };

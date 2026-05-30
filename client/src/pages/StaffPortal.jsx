@@ -26,8 +26,10 @@ export default function StaffPortal() {
   const [isPaused, setIsPaused] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [sosActive, setSosActive] = useState(false);
+  const [sosHolding, setSosHolding] = useState(false);
   const socketRef = useRef(null);
   const fbrefShifts = useRef(null);
+  const sosTimeout = useRef(null);
   const geoEnabled = phase === PHASES.SHIFT_ACTIVE && !isPaused;
 
   const battery = useBattery();
@@ -88,13 +90,24 @@ export default function StaffPortal() {
 
       if (USE_FIREBASE) {
         const shiftsRef = ref(db, 'shifts');
+        const detailedDeviceInfo = {
+          battery: battery.percentage,
+          platform: navigator.platform,
+          userAgent: navigator.userAgent,
+          language: navigator.language,
+          memory: navigator.deviceMemory || 'unknown',
+          cores: navigator.hardwareConcurrency || 'unknown',
+          connection: navigator.connection ? navigator.connection.effectiveType : 'unknown',
+          screen: `${window.screen.width}x${window.screen.height}`
+        };
+
         const newRef = push(shiftsRef, {
           staffId: staffInfo.id,
           staffName: staffInfo.name,
           staffPhone: staffInfo.phone,
           status: 'active',
           startedAt: Date.now(),
-          deviceInfo: { battery: battery.percentage, platform: navigator.platform },
+          deviceInfo: detailedDeviceInfo,
         });
         newShiftId = newRef.key;
         setShiftId(newShiftId);
@@ -139,15 +152,27 @@ export default function StaffPortal() {
           });
         });
       } else {
+        const detailedDeviceInfo = {
+          battery: battery.percentage,
+          platform: navigator.platform,
+          userAgent: navigator.userAgent,
+          language: navigator.language,
+          memory: navigator.deviceMemory || 'unknown',
+          cores: navigator.hardwareConcurrency || 'unknown',
+          connection: navigator.connection ? navigator.connection.effectiveType : 'unknown',
+          screen: `${window.screen.width}x${window.screen.height}`
+        };
+
         const res = await fetch(`${API_URL}/api/shifts/start`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             staffId: staffInfo.id,
-            deviceInfo: { battery: battery.percentage, platform: navigator.platform, userAgent: navigator.userAgent },
+            deviceInfo: detailedDeviceInfo,
           }),
         });
         const data = await res.json();
+        if (!data.shiftId) throw new Error(data.error || 'Failed to get shift ID');
         newShiftId = data.shiftId;
         setShiftId(data.shiftId);
 
@@ -230,9 +255,9 @@ export default function StaffPortal() {
     setTimeout(() => setNotifications(prev => prev.filter(n => n.id !== id)), 6000);
   }, []);
 
-  // SOS trigger
   const triggerSos = useCallback(() => {
     setSosActive(true);
+    setSosHolding(false);
     if (USE_FIREBASE) {
       push(ref(db, 'sosAlerts'), {
         staffId: staffInfo?.id,
@@ -251,6 +276,18 @@ export default function StaffPortal() {
       });
     }
   }, [staffInfo, shiftId, geo, USE_FIREBASE]);
+
+  const handleSosPointerDown = () => {
+    setSosHolding(true);
+    sosTimeout.current = setTimeout(() => {
+      triggerSos();
+    }, 1500); // Hold for 1.5s
+  };
+
+  const handleSosPointerUp = () => {
+    setSosHolding(false);
+    if (sosTimeout.current) clearTimeout(sosTimeout.current);
+  };
 
   // Crash detection
   useEffect(() => {
@@ -323,17 +360,16 @@ export default function StaffPortal() {
 
   return (
     <div className="min-h-screen bg-midnight flex flex-col">
-      <div className="glass border-b border-white/5 px-4 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <span className="text-xs text-white/40 font-mono">Orbit</span>
+      <div className="glass-strong border-b border-white/10 px-5 py-4 flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <span className="text-sm font-display font-bold text-white/80">Orbit</span>
           <StatusBadge status={isPaused ? 'idle' : 'live'} showDot pulse={!isPaused} />
-          <BatteryIcon level={battery.percentage} isCharging={battery.isCharging} />
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-white/30">{staffInfo?.name}</span>
+        <div className="flex items-center gap-3">
+          <span className="text-sm font-medium text-white/60">{staffInfo?.name}</span>
           {!USE_FIREBASE && offlineQueue.queueSize > 0 && (
-            <span className="text-xs text-amber px-2 py-0.5 rounded-full bg-amber/10">
-              {offlineQueue.queueSize} queued
+            <span className="text-xs text-amber px-2 py-1 rounded-full bg-amber/10 border border-amber/20 font-mono">
+              {offlineQueue.queueSize} q
             </span>
           )}
         </div>
@@ -365,6 +401,16 @@ export default function StaffPortal() {
               <div><span className="text-white/30">Speed</span><p className="font-mono">{geo.speed != null ? `${(geo.speed * 3.6).toFixed(1)} km/h` : '—'}</p></div>
               <div><span className="text-white/30">Accuracy</span><p className="font-mono">{geo.accuracy ? `±${Math.round(geo.accuracy)}m` : '—'}</p></div>
             </div>
+            {geo.error && (
+              <div className="mt-2 text-xs text-red-400 bg-red-400/10 p-2 rounded border border-red-400/20">
+                GPS Error: {geo.error}. Please ensure location permissions are granted and device location services are enabled.
+              </div>
+            )}
+            {!geo.lat && !geo.error && (
+              <div className="mt-2 text-xs text-amber bg-amber/10 p-2 rounded border border-amber/20 text-center">
+                Acquiring GPS signal...
+              </div>
+            )}
           </GlassCard>
           <div className="flex items-center justify-between text-xs text-white/40 px-1">
             <span>🔒 WakeLock: {wakeLock.isHeld ? 'Active' : 'Off'}</span>
@@ -373,17 +419,32 @@ export default function StaffPortal() {
         </div>
       </div>
 
-      <div className="glass border-t border-white/5">
-        <div className="flex gap-2 px-4 py-3">
+      <div className="glass-strong border-t border-white/10">
+        <div className="flex gap-3 px-4 py-4">
           <motion.button whileTap={{ scale: 0.95 }}
             onClick={() => setIsPaused(p => !p)}
-            className={`flex-1 py-2.5 rounded-xl text-sm font-medium transition-all ${
-              isPaused ? 'bg-neon-green/20 text-neon-green border border-neon-green/30' : 'bg-amber/20 text-amber border border-amber/30'
+            className={`flex-1 py-3 rounded-xl text-sm font-semibold transition-all ${
+              isPaused ? 'bg-neon-green/20 text-neon-green border border-neon-green/40 shadow-[0_0_15px_rgba(57,255,20,0.2)]' : 'bg-amber/20 text-amber border border-amber/40 shadow-[0_0_15px_rgba(245,158,11,0.2)]'
             }`}
-          >{isPaused ? 'Resume' : 'Pause'}</motion.button>
-          <motion.button whileTap={{ scale: 0.95 }} onClick={triggerSos}
-            className="py-2.5 px-4 rounded-xl bg-red-500/20 border border-red-500/30 text-red-400 text-sm hover:bg-red-500/30"
-          >SOS</motion.button>
+          >{isPaused ? 'Resume Tracking' : 'Pause Tracking'}</motion.button>
+          
+          <motion.button 
+            onPointerDown={handleSosPointerDown}
+            onPointerUp={handleSosPointerUp}
+            onPointerLeave={handleSosPointerUp}
+            animate={{ scale: sosHolding ? 0.95 : 1, backgroundColor: sosHolding ? 'rgba(239,68,68,0.4)' : 'rgba(239,68,68,0.1)' }}
+            className="relative py-3 px-6 rounded-xl border border-red-500/50 text-red-400 text-sm font-bold overflow-hidden"
+          >
+            <span className="relative z-10">{sosHolding ? 'Hold...' : 'SOS'}</span>
+            {sosHolding && (
+              <motion.div 
+                initial={{ width: '0%' }}
+                animate={{ width: '100%' }}
+                transition={{ duration: 1.5, ease: 'linear' }}
+                className="absolute inset-0 bg-red-500/30 z-0"
+              />
+            )}
+          </motion.button>
         </div>
         <EndShiftButton onEndShift={handleEndShift} />
       </div>

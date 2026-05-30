@@ -68,7 +68,7 @@ export default function useGeolocation({ enabled = false, onPosition } = {}) {
       {
         enableHighAccuracy: true,
         timeout: 10000,
-        maximumAge: 5000,
+        maximumAge: 1000,
       }
     );
   }, [onPosition]);

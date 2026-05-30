@@ -38,7 +38,7 @@ router.post('/end', async (req, res) => {
 router.get('/active', async (req, res) => {
   try {
     const result = await query(`
-      SELECT s.id, s.staff_id, st.name as staff_name, st.phone, s.started_at,
+      SELECT s.id, s.staff_id, st.name as staff_name, st.phone, s.started_at, s.device_info,
         (SELECT lat FROM locations WHERE staff_id = s.staff_id ORDER BY recorded_at DESC LIMIT 1) as lat,
         (SELECT lng FROM locations WHERE staff_id = s.staff_id ORDER BY recorded_at DESC LIMIT 1) as lng,
         (SELECT speed FROM locations WHERE staff_id = s.staff_id ORDER BY recorded_at DESC LIMIT 1) as speed,

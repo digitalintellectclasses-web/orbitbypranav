@@ -33,7 +33,7 @@ export default function AdminDashboard() {
             ...prev[data.staffId],
             lat: data.lat, lng: data.lng, speed: data.speed, heading: data.heading,
             batteryLevel: data.batteryLevel, isCharging: data.isCharging,
-            lastSeen: data.timestamp, status: data.speed > 2 ? 'moving' : 'live',
+            lastSeen: data.timestamp, status: (data.speed || 0) > 2 ? 'moving' : 'live',
           },
         }));
         break;
@@ -83,6 +83,7 @@ export default function AdminDashboard() {
           status: 'live',
           lastSeen: shift.startedAt,
           startedAt: shift.startedAt,
+          deviceInfo: shift.deviceInfo || {},
           ...(shift.currentLocation || {}),
         };
 
@@ -101,7 +102,7 @@ export default function AdminDashboard() {
               lat: loc.lat, lng: loc.lng, speed: loc.speed,
               heading: loc.heading, batteryLevel: loc.batteryLevel,
               isCharging: loc.isCharging, lastSeen: loc.updatedAt,
-              status: loc.speed > 2 ? 'moving' : 'live',
+              status: (loc.speed || 0) > 2 ? 'moving' : 'live',
             },
           }));
         };
@@ -170,7 +171,8 @@ export default function AdminDashboard() {
             lat: s.lat, lng: s.lng, speed: s.speed,
             batteryLevel: s.battery_level, isCharging: s.is_charging,
             lastSeen: s.last_seen, shiftId: s.id,
-            status: s.speed > 2 ? 'moving' : 'live',
+            deviceInfo: s.device_info || {},
+            status: (s.speed || 0) > 2 ? 'moving' : 'live',
           };
         });
         setStaffList(map);
@@ -193,19 +195,20 @@ export default function AdminDashboard() {
       <div className="flex-1 relative">
         <LiveMap staffList={staffList} selectedStaff={selectedStaff} onSelectStaff={setSelectedStaff} />
 
-        <div className="absolute top-0 left-0 right-0 z-[1000] glass border-b border-white/5 px-4 py-2.5 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <h1 className="text-sm font-display font-bold text-neon-green">Orbit</h1>
-            <span className="text-xs text-white/30">Command Center</span>
-            <span className="text-xs text-white/40 bg-white/5 px-2 py-0.5 rounded-full">
-              {Object.keys(staffList).filter(k => staffList[k]?.status !== 'offline').length} active
+        <div className="absolute top-0 left-0 right-0 z-[1000] glass-strong border-b border-white/10 px-6 py-3 flex items-center justify-between shadow-lg">
+          <div className="flex items-center gap-4">
+            <h1 className="text-lg font-display font-bold text-neon-green tracking-wide">Orbit</h1>
+            <span className="text-sm font-medium text-white/50">Command Center</span>
+            <span className="text-xs font-mono font-bold text-white bg-white/10 px-2.5 py-1 rounded-md border border-white/10">
+              {Object.keys(staffList).filter(k => staffList[k]?.status !== 'offline').length} ACTIVE
             </span>
           </div>
-          <div className="flex items-center gap-2">
-            <button onClick={() => setShowBroadcast(true)} className="px-3 py-1.5 text-xs rounded-lg bg-white/5 text-white/60 hover:bg-white/10 border border-white/10">Broadcast</button>
-            <button onClick={() => setShowDispatch(true)} className="px-3 py-1.5 text-xs rounded-lg bg-white/5 text-white/60 hover:bg-white/10 border border-white/10">Dispatch</button>
-            <button onClick={() => setShowGeofence(true)} className="px-3 py-1.5 text-xs rounded-lg bg-white/5 text-white/60 hover:bg-white/10 border border-white/10">Geofence</button>
-            <button onClick={() => setSidebarOpen(o => !o)} className="px-3 py-1.5 text-xs rounded-lg bg-neon-green/10 text-neon-green border border-neon-green/20">
+          <div className="flex items-center gap-3">
+            <button onClick={() => setShowBroadcast(true)} className="px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg bg-white/5 text-white/80 hover:bg-white/15 hover:text-white border border-white/10 transition-colors">Broadcast</button>
+            <button onClick={() => setShowDispatch(true)} className="px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg bg-white/5 text-white/80 hover:bg-white/15 hover:text-white border border-white/10 transition-colors">Dispatch</button>
+            <button onClick={() => setShowGeofence(true)} className="px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg bg-white/5 text-white/80 hover:bg-white/15 hover:text-white border border-white/10 transition-colors">Geofence</button>
+            <div className="w-px h-6 bg-white/10 mx-1"></div>
+            <button onClick={() => setSidebarOpen(o => !o)} className="px-4 py-2 text-xs font-bold uppercase tracking-wider rounded-lg bg-neon-green/10 text-neon-green border border-neon-green/20 hover:bg-neon-green/20 transition-all shadow-[0_0_10px_rgba(57,255,20,0.1)]">
               {sidebarOpen ? 'Hide Panel' : 'Show Panel'}
             </button>
           </div>

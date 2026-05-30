@@ -23,7 +23,7 @@ export default function EndShiftButton({ onEndShift }) {
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
           onClick={() => setConfirming(true)}
-          className="w-full py-3 rounded-xl bg-red-500/20 border border-red-500/30 text-red-400 font-display font-semibold text-sm hover:bg-red-500/30 transition-all"
+          className="w-full py-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 font-display font-semibold text-sm shadow-[0_0_15px_rgba(239,68,68,0.1)] hover:bg-red-500/20 hover:shadow-[0_0_20px_rgba(239,68,68,0.2)] transition-all"
           disabled={ending}
         >
           End Shift
